@@ -1,0 +1,27 @@
+{
+  "name": "AskForAHuman",
+  "short_name": "AskForAHuman",
+  "description": "Hire verified humans for tasks AI can't do",
+  "start_url": "./app.html",
+  "display": "standalone",
+  "background_color": "#020608",
+  "theme_color": "#00D4FF",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "business", "utilities"],
+  "screenshots": [
+    {
+      "src": "logo.svg",
+      "sizes": "390x844",
+      "type": "image/svg+xml",
+      "form_factor": "narrow"
+    }
+  ]
+}

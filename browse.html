@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse Tasks — AskForAHuman</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap');
+:root{--relay:#00D4FF;--green:#00F5A0;--purple:#7C3AED;--bg:#020608;--bg2:#060C10;--surface:rgba(255,255,255,0.04);--border:rgba(0,212,255,0.12);--text:#E8F4FF;--muted:rgba(232,244,255,0.55);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;}
+nav{position:fixed;top:0;left:0;right:0;z-index:200;height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:rgba(2,6,8,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.logo-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--relay),var(--green));display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#000;}
+.logo-text{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:#FFF;}
+.logo-text span{color:var(--relay);}
+.nav-right{display:flex;align-items:center;gap:12px;}
+.btn-primary{background:var(--relay);color:#000;font-size:14px;font-weight:700;padding:9px 20px;border-radius:8px;cursor:pointer;text-decoration:none;border:none;font-family:inherit;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text);font-size:14px;font-weight:600;padding:8px 18px;border-radius:8px;cursor:pointer;text-decoration:none;}
+
+.page{max-width:1200px;margin:0 auto;padding:90px 32px 60px;}
+.page-header{margin-bottom:32px;}
+.page-header h1{font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:700;color:#FFF;margin-bottom:8px;}
+.page-header p{color:var(--muted);font-size:16px;}
+
+/* Filters */
+.filters{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:32px;align-items:center;}
+.filter-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+.ftab{padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--muted);transition:all 0.2s;}
+.ftab.active,.ftab:hover{border-color:rgba(0,212,255,0.4);color:var(--relay);background:rgba(0,212,255,0.08);}
+.filter-right{margin-left:auto;display:flex;gap:10px;align-items:center;}
+.sort-select{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;font-size:13px;font-family:inherit;cursor:pointer;}
+.search-box{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 16px;border-radius:8px;font-size:13px;font-family:inherit;width:240px;outline:none;}
+.search-box:focus{border-color:rgba(0,212,255,0.4);}
+
+/* Grid */
+.tasks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px;}
+.task-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;cursor:pointer;transition:all 0.25s;position:relative;}
+.task-card:hover{border-color:rgba(0,212,255,0.3);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,0.3);}
+.task-card.featured{border-color:rgba(247,183,49,0.3);background:rgba(247,183,49,0.03);}
+.featured-badge{position:absolute;top:16px;right:16px;background:rgba(247,183,49,0.15);color:#F7B731;font-size:10px;font-weight:700;letter-spacing:2px;padding:3px 10px;border-radius:20px;}
+.task-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.task-cat{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--relay);background:rgba(0,212,255,0.1);border-radius:6px;padding:3px 10px;}
+.task-time{font-size:12px;color:var(--muted);margin-left:auto;}
+.task-title{font-size:16px;font-weight:700;color:#FFF;margin-bottom:8px;line-height:1.4;}
+.task-desc{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:16px;}
+.task-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.task-tag{font-size:11px;color:var(--muted);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);padding:2px 8px;border-radius:6px;}
+.task-bottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.06);padding-top:16px;}
+.task-left{display:flex;flex-direction:column;gap:4px;}
+.task-price{font-size:22px;font-weight:800;color:var(--green);}
+.task-price .unit{font-size:12px;font-weight:500;color:var(--muted);}
+.task-location{font-size:12px;color:var(--muted);}
+.task-apply{background:var(--relay);color:#000;font-size:13px;font-weight:700;padding:10px 20px;border-radius:8px;cursor:pointer;border:none;font-family:inherit;transition:opacity 0.2s;text-decoration:none;}
+.task-apply:hover{opacity:0.85;}
+.crypto-pay{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#A78BFA;background:rgba(124,58,237,0.12);padding:3px 8px;border-radius:6px;}
+
+/* Sidebar */
+.browse-layout{display:grid;grid-template-columns:240px 1fr;gap:32px;align-items:start;}
+.sidebar{position:sticky;top:80px;}
+.sb-section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px;}
+.sb-title{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--relay);margin-bottom:16px;}
+.sb-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;cursor:pointer;font-size:14px;color:var(--muted);border-bottom:1px solid rgba(255,255,255,0.05);transition:color 0.2s;}
+.sb-item:last-child{border-bottom:none;}
+.sb-item:hover,.sb-item.active{color:#FFF;}
+.sb-count{font-size:12px;background:rgba(255,255,255,0.08);padding:2px 8px;border-radius:10px;}
+.sb-item.active .sb-count{background:rgba(0,212,255,0.15);color:var(--relay);}
+.price-range{display:flex;gap:8px;margin-top:8px;}
+.pr-input{background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:8px;font-size:13px;font-family:inherit;width:100%;}
+
+/* Pagination */
+.pagination{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:48px;}
+.pg-btn{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;font-size:14px;font-weight:600;transition:all 0.2s;}
+.pg-btn:hover,.pg-btn.active{border-color:rgba(0,212,255,0.4);color:var(--relay);background:rgba(0,212,255,0.08);}
+
+@media(max-width:900px){.browse-layout{grid-template-columns:1fr;}.sidebar{display:none;}nav{padding:0 20px;}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo">
+    <img src="logo.svg" height="36" alt="AskForAHuman" style="height:36px;width:auto;">
+  </a>
+  <div class="nav-right">
+    <a href="index.html" class="btn-ghost">Home</a>
+    <a href="index.html#post-task" class="btn-primary">Post a Task</a>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <h1>Browse Open Tasks</h1>
+    <p>1,847 tasks available · 28K+ verified humans ready to work</p>
+  </div>
+
+  <div class="filters">
+    <div class="filter-tabs">
+      <span class="ftab active" onclick="filterCat(this,'all')">All</span>
+      <span class="ftab" onclick="filterCat(this,'crypto')">₿ Crypto & Web3</span>
+      <span class="ftab" onclick="filterCat(this,'dev')">💻 Tech & Dev</span>
+      <span class="ftab" onclick="filterCat(this,'verify')">✅ Verification</span>
+      <span class="ftab" onclick="filterCat(this,'research')">🔍 Research</span>
+      <span class="ftab" onclick="filterCat(this,'sales')">📞 Sales</span>
+      <span class="ftab" onclick="filterCat(this,'errand')">🚗 Errands</span>
+    </div>
+    <div class="filter-right">
+      <input class="search-box" placeholder="🔍  Search tasks..." oninput="searchTasks(this.value)">
+      <select class="sort-select">
+        <option>Newest first</option>
+        <option>Highest pay</option>
+        <option>Deadline soonest</option>
+        <option>Crypto pay only</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="browse-layout">
+    <div class="sidebar">
+      <div class="sb-section">
+        <div class="sb-title">Category</div>
+        <div class="sb-item active">All Tasks <span class="sb-count">1,847</span></div>
+        <div class="sb-item">₿ Crypto & Web3 <span class="sb-count">312</span></div>
+        <div class="sb-item">💻 Tech & Dev <span class="sb-count">578</span></div>
+        <div class="sb-item">✅ Verification <span class="sb-count">445</span></div>
+        <div class="sb-item">🔍 Research <span class="sb-count">389</span></div>
+        <div class="sb-item">📞 Sales & Calls <span class="sb-count">267</span></div>
+        <div class="sb-item">🚗 Errands & IRL <span class="sb-count">531</span></div>
+        <div class="sb-item">📋 Legal & Notary <span class="sb-count">198</span></div>
+        <div class="sb-item">📸 Photo & Video <span class="sb-count">334</span></div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-title">Budget Range</div>
+        <div class="price-range">
+          <input class="pr-input" placeholder="$Min" type="number">
+          <input class="pr-input" placeholder="$Max" type="number">
+        </div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-title">Location</div>
+        <div class="sb-item">🌐 Remote only <span class="sb-count">892</span></div>
+        <div class="sb-item">📍 On-site <span class="sb-count">955</span></div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-title">Payment</div>
+        <div class="sb-item">All payments <span class="sb-count">1,847</span></div>
+        <div class="sb-item">₿ Crypto only <span class="sb-count">634</span></div>
+        <div class="sb-item">💳 Card only <span class="sb-count">1,213</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="tasks-grid" id="tasks-grid">
+
+        <div class="task-card featured" data-cat="crypto">
+          <span class="featured-badge">URGENT</span>
+          <div class="task-top"><span class="task-cat">Crypto & Web3</span><span class="task-time">4m ago</span></div>
+          <div class="task-title">Attend DeFi Summit Berlin & collect 20 founder contacts</div>
+          <div class="task-desc">Need someone at Blockchain Week Berlin. Attend 3 specific panels, record 5-min interviews with 4 founders, collect business cards. Expenses paid.</div>
+          <div class="task-tags"><span class="task-tag">Networking</span><span class="task-tag">Berlin</span><span class="task-tag">Crypto</span><span class="task-tag">Video recording</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$350 <span class="unit">fixed</span></div>
+              <div class="task-location"><span class="crypto-pay">₿ USDC payout</span> · Berlin, DE</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('DeFi Summit Berlin')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="verify">
+          <div class="task-top"><span class="task-cat">Verification</span><span class="task-time">11m ago</span></div>
+          <div class="task-title">Phone number verification — receive SMS on US number</div>
+          <div class="task-desc">Need a real US phone number to receive a verification SMS for account creation. You must be physically in the US.</div>
+          <div class="task-tags"><span class="task-tag">SMS</span><span class="task-tag">US only</span><span class="task-tag">Remote</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$12 <span class="unit">fixed</span></div>
+              <div class="task-location"><span class="crypto-pay">₿ ETH pay OK</span> · United States</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('Phone Verification')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="dev">
+          <div class="task-top"><span class="task-cat">Tech & Dev</span><span class="task-time">18m ago</span></div>
+          <div class="task-title">On-site Linux server setup & RAID configuration in London</div>
+          <div class="task-desc">Install Ubuntu 24.04, configure software RAID-10, set up Nginx + UFW, configure SSH keys. Must have experience with bare-metal Linux.</div>
+          <div class="task-tags"><span class="task-tag">Linux</span><span class="task-tag">DevOps</span><span class="task-tag">On-site</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$200 <span class="unit">/hr · est. 4h</span></div>
+              <div class="task-location">📍 London, UK</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('Linux Server Setup')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="sales">
+          <div class="task-top"><span class="task-cat">Sales & Calls</span><span class="task-time">32m ago</span></div>
+          <div class="task-title">30 cold calls to SaaS companies — French-speaking required</div>
+          <div class="task-desc">Call list of 30 French SMBs. Script provided. Goal: book a demo. Report back using Airtable template. Native French speaker required.</div>
+          <div class="task-tags"><span class="task-tag">French</span><span class="task-tag">B2B</span><span class="task-tag">Cold calling</span><span class="task-tag">Remote</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$6 <span class="unit">/call · $180 total</span></div>
+              <div class="task-location">🌐 Remote · France</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('French Cold Calls')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="crypto">
+          <div class="task-top"><span class="task-cat">Crypto & Web3</span><span class="task-time">45m ago</span></div>
+          <div class="task-title">Ledger hardware wallet setup + test transfer (Paris)</div>
+          <div class="task-desc">Set up a brand new Ledger Nano X. Generate seed phrase. Verify recovery. Send 0.01 ETH test transaction. Must meet in person at specified Paris address.</div>
+          <div class="task-tags"><span class="task-tag">Ledger</span><span class="task-tag">Ethereum</span><span class="task-tag">Paris</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$65 <span class="unit">fixed</span></div>
+              <div class="task-location"><span class="crypto-pay">₿ USDC</span> · Paris, FR</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('Ledger Setup Paris')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="research">
+          <div class="task-top"><span class="task-cat">Research</span><span class="task-time">1h ago</span></div>
+          <div class="task-title">Mystery shop 5 gyms in Amsterdam — evaluate AI fitness coaches</div>
+          <div class="task-desc">Visit 5 premium gyms, interact with their AI coaching systems, complete evaluation form. Photos required. Reimbursement for any day passes included.</div>
+          <div class="task-tags"><span class="task-tag">Mystery shopping</span><span class="task-tag">AI UX</span><span class="task-tag">Amsterdam</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$110 <span class="unit">fixed</span></div>
+              <div class="task-location">📍 Amsterdam, NL</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('Amsterdam Mystery Shop')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="verify">
+          <div class="task-top"><span class="task-cat">Verification</span><span class="task-time">1h ago</span></div>
+          <div class="task-title">Video KYC call — 15 min identity verification (any EU country)</div>
+          <div class="task-desc">Join a video call, show government ID, pass liveness check. For a crypto exchange onboarding process. Fully remote, any EU citizen eligible.</div>
+          <div class="task-tags"><span class="task-tag">KYC</span><span class="task-tag">EU only</span><span class="task-tag">Remote</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$25 <span class="unit">fixed</span></div>
+              <div class="task-location"><span class="crypto-pay">₿ ETH</span> · Remote</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('Video KYC')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="errand">
+          <div class="task-top"><span class="task-cat">Errands & IRL</span><span class="task-time">2h ago</span></div>
+          <div class="task-title">Pick up and ship a package from Toronto to NYC — same day</div>
+          <div class="task-desc">Package is at a Toronto FedEx hold location. Pick it up with provided authorization letter, ship via FedEx Priority to provided NYC address. Expenses reimbursed.</div>
+          <div class="task-tags"><span class="task-tag">Errand</span><span class="task-tag">Toronto</span><span class="task-tag">Shipping</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$80 <span class="unit">fixed</span></div>
+              <div class="task-location">📍 Toronto, CA</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('Toronto Package')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card featured" data-cat="dev">
+          <span class="featured-badge">HIGH PAY</span>
+          <div class="task-top"><span class="task-cat">Tech & Dev</span><span class="task-time">2h ago</span></div>
+          <div class="task-title">Firmware flash & QA test 50 IoT devices in Singapore warehouse</div>
+          <div class="task-desc">Flash custom firmware to 50 ESP32 units using provided tool. Run QA checklist on each device. Log pass/fail in spreadsheet. Must have basic electronics experience.</div>
+          <div class="task-tags"><span class="task-tag">IoT</span><span class="task-tag">Firmware</span><span class="task-tag">Singapore</span><span class="task-tag">Hardware</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$450 <span class="unit">fixed</span></div>
+              <div class="task-location"><span class="crypto-pay">₿ USDT</span> · Singapore</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('IoT Firmware Singapore')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="research">
+          <div class="task-top"><span class="task-cat">Research</span><span class="task-time">3h ago</span></div>
+          <div class="task-title">Call 10 local dentists and get quotes for invisalign treatment</div>
+          <div class="task-desc">Contact 10 dental clinics in Madrid. Ask for pricing on Invisalign. Record responses in provided Google Sheet. Spanish required, remote work.</div>
+          <div class="task-tags"><span class="task-tag">Phone research</span><span class="task-tag">Spanish</span><span class="task-tag">Remote</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$40 <span class="unit">fixed</span></div>
+              <div class="task-location">🌐 Remote · Spanish</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('Dental Research Madrid')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="sales">
+          <div class="task-top"><span class="task-cat">Sales & Calls</span><span class="task-time">4h ago</span></div>
+          <div class="task-title">Attend local business networking event and collect 15 cards</div>
+          <div class="task-desc">Find and attend a business networking event in your city. Collect 15 business cards from founders/decision-makers. Take photos. Report back with LinkedIn profiles.</div>
+          <div class="task-tags"><span class="task-tag">Networking</span><span class="task-tag">Any city</span><span class="task-tag">Outreach</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$55 <span class="unit">fixed</span></div>
+              <div class="task-location">📍 Any major city</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('Networking Event')">Apply →</a>
+          </div>
+        </div>
+
+        <div class="task-card" data-cat="crypto">
+          <div class="task-top"><span class="task-cat">Crypto & Web3</span><span class="task-time">5h ago</span></div>
+          <div class="task-title">Record a walkthrough video of using our DeFi app — mobile</div>
+          <div class="task-desc">Use our DeFi app on mobile, do 3 swaps and 1 liquidity provision. Record screen. Think aloud. We need the UX feedback recording. Any country.</div>
+          <div class="task-tags"><span class="task-tag">DeFi</span><span class="task-tag">UX testing</span><span class="task-tag">Remote</span><span class="task-tag">Video</span></div>
+          <div class="task-bottom">
+            <div class="task-left">
+              <div class="task-price">$35 <span class="unit">fixed</span></div>
+              <div class="task-location"><span class="crypto-pay">₿ USDC</span> · Remote</div>
+            </div>
+            <a href="#apply" class="task-apply" onclick="showApply('DeFi UX Recording')">Apply →</a>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="pagination">
+        <button class="pg-btn active">1</button>
+        <button class="pg-btn">2</button>
+        <button class="pg-btn">3</button>
+        <button class="pg-btn">…</button>
+        <button class="pg-btn">47</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Apply Modal -->
+<div id="apply-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);z-index:1000;align-items:center;justify-content:center;">
+  <div style="background:#0A1015;border:1px solid rgba(0,212,255,0.2);border-radius:20px;padding:40px;max-width:480px;width:90%;position:relative;">
+    <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;color:#FFF;margin-bottom:8px;">Apply for Task</h3>
+    <p id="modal-task-name" style="color:var(--muted);font-size:14px;margin-bottom:24px;"></p>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <input style="background:rgba(255,255,255,0.05);border:1px solid rgba(0,212,255,0.2);color:#FFF;padding:12px 16px;border-radius:8px;font-size:14px;font-family:inherit;" placeholder="Your name" type="text">
+      <input style="background:rgba(255,255,255,0.05);border:1px solid rgba(0,212,255,0.2);color:#FFF;padding:12px 16px;border-radius:8px;font-size:14px;font-family:inherit;" placeholder="Email or Telegram" type="text">
+      <textarea style="background:rgba(255,255,255,0.05);border:1px solid rgba(0,212,255,0.2);color:#FFF;padding:12px 16px;border-radius:8px;font-size:14px;font-family:inherit;height:100px;resize:none;" placeholder="Why are you a good fit? (optional)"></textarea>
+      <select style="background:rgba(255,255,255,0.05);border:1px solid rgba(0,212,255,0.2);color:#FFF;padding:12px 16px;border-radius:8px;font-size:14px;font-family:inherit;">
+        <option>Preferred payout: USDC</option>
+        <option>Preferred payout: ETH</option>
+        <option>Preferred payout: BTC</option>
+        <option>Preferred payout: Card (Stripe)</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:24px;">
+      <button onclick="closeApply()" style="flex:1;padding:12px;background:transparent;border:1px solid rgba(255,255,255,0.1);color:var(--muted);border-radius:8px;cursor:pointer;font-family:inherit;">Cancel</button>
+      <button onclick="submitApply()" style="flex:2;padding:12px;background:var(--relay);color:#000;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px;">Submit Application →</button>
+    </div>
+    <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:16px;">Free to apply · 10% fee on completed tasks only</p>
+  </div>
+</div>
+
+<script>
+function filterCat(el, cat) {
+  document.querySelectorAll('.ftab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.task-card').forEach(c => {
+    if (cat === 'all' || c.dataset.cat === cat) {
+      c.style.display = '';
+    } else {
+      c.style.display = 'none';
+    }
+  });
+}
+
+function searchTasks(q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('.task-card').forEach(c => {
+    const text = c.textContent.toLowerCase();
+    c.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+function showApply(taskName) {
+  document.getElementById('modal-task-name').textContent = taskName;
+  const m = document.getElementById('apply-modal');
+  m.style.display = 'flex';
+}
+
+function closeApply() {
+  document.getElementById('apply-modal').style.display = 'none';
+}
+
+function submitApply() {
+  // In production: POST to API
+  document.getElementById('apply-modal').innerHTML = `
+    <div style="text-align:center;padding:40px;">
+      <div style="font-size:48px;margin-bottom:16px;">✅</div>
+      <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;color:#FFF;margin-bottom:8px;">Application Sent!</h3>
+      <p style="color:var(--muted);margin-bottom:24px;">The task poster will contact you within 30 minutes.</p>
+      <button onclick="closeApply()" style="background:var(--relay);color:#000;border:none;padding:12px 28px;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit;">Back to Browse</button>
+    </div>`;
+  document.getElementById('apply-modal').style.display = 'flex';
+  setTimeout(closeApply, 3000);
+}
+
+// Check URL params for category filter
+const params = new URLSearchParams(window.location.search);
+if (params.get('cat')) {
+  const tab = [...document.querySelectorAll('.ftab')].find(t => {
+    return t.getAttribute('onclick')?.includes(params.get('cat'));
+  });
+  if (tab) tab.click();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AskForAHuman</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700;800&family=Inter:wght@400;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;background:#020608;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.scene{display:flex;align-items:center;gap:56px;padding:40px 64px;position:relative;}
+.scene::before{content:'';position:absolute;inset:-100px;
+  background:radial-gradient(ellipse at 30% 50%,rgba(0,212,255,0.06),transparent 58%),
+             radial-gradient(ellipse at 80% 50%,rgba(0,245,160,0.035),transparent 52%);
+  pointer-events:none;}
+#c{display:block;width:280px;height:480px;}
+.wm{display:flex;flex-direction:column;gap:14px;}
+.beta{display:inline-flex;align-items:center;gap:8px;background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.30);border-radius:30px;padding:5px 16px;font-family:'Inter',sans-serif;font-size:10px;font-weight:800;letter-spacing:2.5px;color:#00D4FF;width:fit-content;animation:bp 2.2s ease-in-out infinite;}
+.bdot{width:6px;height:6px;border-radius:50%;background:#00F5A0;animation:bl 1.4s ease-in-out infinite;}
+@keyframes bl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.55)}}
+@keyframes bp{0%,100%{box-shadow:none}50%{box-shadow:0 0 22px rgba(0,212,255,.22)}}
+.brand{font-family:'Space Grotesk',sans-serif;font-size:80px;font-weight:800;letter-spacing:-3.5px;line-height:1;white-space:nowrap;}
+.w1{color:#fff;}
+.w2{background:linear-gradient(105deg,#00D4FF,#00F5A0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 22px rgba(0,212,255,.48));animation:gs 4.5s ease-in-out infinite;}
+@keyframes gs{0%,100%{filter:drop-shadow(0 0 22px rgba(0,212,255,.48))}50%{filter:drop-shadow(0 0 34px rgba(0,245,160,.62))}}
+.rule{height:1px;background:linear-gradient(90deg,rgba(0,212,255,.55),rgba(0,245,160,.22),transparent);}
+.tag{font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;letter-spacing:5px;text-transform:uppercase;background:linear-gradient(90deg,rgba(0,212,255,.88),rgba(0,245,160,.88));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.stats{display:flex;gap:32px;margin-top:6px;}
+.sn{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:#fff;}
+.sn span{color:#00D4FF;}
+.sl{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(232,244,255,.32);font-family:'Inter',sans-serif;}
+</style>
+</head>
+<body>
+<div class="scene">
+  <canvas id="c" width="392" height="672"></canvas>
+  <div class="wm">
+    <div class="beta"><span class="bdot"></span>BETA · LIVE</div>
+    <div class="brand"><span class="w1">AskFor</span><span class="w2">AHuman</span></div>
+    <div class="rule"></div>
+    <div class="tag">The Meatspace Layer for AI</div>
+    <div class="stats">
+      <div><div class="sn">28K<span>+</span></div><div class="sl">Humans</div></div>
+      <div><div class="sn">10<span>%</span></div><div class="sl">Fee only</div></div>
+      <div><div class="sn">&lt;2<span>h</span></div><div class="sl">Response</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('c');
+const g  = cv.getContext('2d');
+const W  = 392, H = 672, CX = 196;
+const PI = Math.PI, TAU = PI*2;
+
+let T = 0;
+const sin  = (f,p=0,a=1) => Math.sin(T*f+p)*a;
+const cos  = (f,p=0,a=1) => Math.cos(T*f+p)*a;
+const clamp = (v,lo,hi)  => Math.max(lo,Math.min(hi,v));
+const lerp  = (a,b,t)    => a+(b-a)*t;
+const ease  = t => t<.5?2*t*t:-1+(4-2*t)*t;
+
+function glow(c,b){g.shadowColor=c;g.shadowBlur=b;}
+function noG(){g.shadowBlur=0;g.shadowColor='transparent';}
+
+// ─── SKIN COLORS — warm human tones + holographic overlay ───────────────────
+// Base: warm peach/tan. Overlay: 15% cyan tint to tie into brand.
+function skinFill(x,y,r){
+  const gr = g.createRadialGradient(x-r*.3, y-r*.35, r*.05,  x+r*.1, y+r*.1, r*1.9);
+  gr.addColorStop(0,   'rgba(255,218,182,0.96)'); // bright highlight — warm peach
+  gr.addColorStop(0.15,'rgba(230,185,148,0.92)'); // lit skin
+  gr.addColorStop(0.45,'rgba(190,140,100,0.88)'); // midtone tan
+  gr.addColorStop(0.75,'rgba(120,80,50,0.85)');   // shadow tan
+  gr.addColorStop(0.90,'rgba(60,35,15,0.80)');    // deep shadow
+  gr.addColorStop(1,   'rgba(20,10,5,0.60)');
+  return gr;
+}
+// Cyan holographic rim — layered over skin for brand tie-in
+function skinRim(x,y,r){
+  const gr = g.createRadialGradient(x, y, r*.55,  x, y, r*1.1);
+  gr.addColorStop(0,   'rgba(0,212,255,0)');
+  gr.addColorStop(0.7, 'rgba(0,212,255,0.06)');
+  gr.addColorStop(1,   'rgba(0,212,255,0.28)');
+  return gr;
+}
+function clothFill(x,y,r){
+  const gr = g.createLinearGradient(x-r,y, x+r,y);
+  gr.addColorStop(0,   'rgba(18,80,160,0.90)');
+  gr.addColorStop(0.35,'rgba(8,45,110,0.88)');
+  gr.addColorStop(0.65,'rgba(8,45,110,0.88)');
+  gr.addColorStop(1,   'rgba(18,80,160,0.90)');
+  return gr;
+}
+
+// ─── FK helper ───────────────────────────────────────────────────────────────
+function fk(px,py,ang,len){ return {x:px+Math.sin(ang)*len, y:py+Math.cos(ang)*len}; }
+
+// ─── TAPERED CAPSULE — volumetric limb primitive ─────────────────────────────
+function limb(x1,y1,r1, x2,y2,r2, fill, strokeCol, alpha=1, glowC=null){
+  const dx=x2-x1, dy=y2-y1, d=Math.sqrt(dx*dx+dy*dy)||1;
+  const ang=Math.atan2(dy,dx);
+  const s=clamp((r1-r2)/d,-1,1), a=Math.asin(s);
+  g.save(); g.globalAlpha=alpha;
+  g.beginPath();
+  g.arc(x1,y1,r1, ang+PI/2-a, ang-PI/2+a, true);
+  g.arc(x2,y2,r2, ang-PI/2+a, ang+PI/2-a, false);
+  g.closePath();
+  if(glowC){glow(glowC,14);}
+  g.fillStyle=fill; g.fill(); noG();
+  g.strokeStyle=strokeCol; g.lineWidth=1.2;
+  if(glowC){glow(glowC,6);} g.stroke(); noG();
+  // specular
+  g.save(); g.clip();
+  const hx=x1+(dx/d)*(-r1*.28), hy=y1+(dy/d)*(-r1*.28);
+  const sp=g.createRadialGradient(hx-r1*.22,hy-r1*.22,.5, hx,hy,r1*.85);
+  sp.addColorStop(0,'rgba(255,255,255,0.28)');
+  sp.addColorStop(.45,'rgba(255,255,255,0.08)');
+  sp.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=sp; g.fill();
+  g.restore(); g.restore();
+}
+
+// ─── ANIMATION PHASES ────────────────────────────────────────────────────────
+const PHASE_DUR = 5.5;
+function getAnim(){
+  const cycle  = T%(PHASE_DUR*4);
+  const pId    = Math.floor(cycle/PHASE_DUR);
+  const pt     = (cycle%PHASE_DUR)/PHASE_DUR;
+  const ramp   = t => ease(clamp(t*5,0,1));
+  const dramp  = t => ease(clamp((1-t)*5,0,1));
+  const env    = t => ramp(t)*dramp(t);
+  const E = env(pt);
+
+  const breath   = sin(0.85,0,3.0);
+  const headBob  = sin(0.70,1.2,2.8);
+  const headTilt = sin(0.55,0.3,2.0);
+  const sway     = sin(0.40,0,2.2);
+  const hipRock  = sin(0.40,0,1.4);
+
+  let lSh=0.08, rSh=-0.08, lEl=0.08, rEl=-0.08;
+  let lHi=0.0,  rHi=0.0,   lKn=0.06, rKn=0.06;
+  let nTilt=0;
+
+  if(pId===0){ // IDLE
+    lSh= 0.10+sin(0.9,0,0.07); rSh=-0.10+sin(0.9,PI,0.07);
+    lEl= 0.10+sin(0.7,0,0.05); rEl=-0.10+sin(0.7,PI,0.05);
+  }
+  if(pId===1){ // WAVE
+    rSh=lerp(-0.10,-1.55,E); rEl=lerp(-0.10,-0.6+sin(3.8,0,0.40)*E,E);
+    lSh=0.12+sin(0.9,0,0.06); lEl=0.10; nTilt=-E*4;
+  }
+  if(pId===2){ // WALK
+    const s=2.6;
+    lHi=sin(s,0,0.42)*E; rHi=sin(s,PI,0.42)*E;
+    lKn=Math.max(0.06,-sin(s,0,0.55)*E+0.10);
+    rKn=Math.max(0.06,-sin(s,PI,0.55)*E+0.10);
+    lSh=sin(s,PI,0.28)*E+0.10; rSh=-sin(s,PI,0.28)*E-0.10;
+    lEl=0.12+sin(s,0,0.08)*E;  rEl=-0.12+sin(s,PI,0.08)*E;
+  }
+  if(pId===3){ // LOOK AROUND
+    nTilt=Math.sin(pt*PI*2-PI/2)*28*E;
+    lSh=0.10; rSh=-0.10;
+  }
+
+  return {breath,headBob,headTilt:headTilt+nTilt,sway,hipRock,phaseId:pId,E,
+          lSh,rSh,lEl,rEl,lHi,rHi,lKn,rKn};
+}
+
+// ─── FACE — clearly human, warm skin, expressive ─────────────────────────────
+function drawFace(hcx, hcy, tiltDeg){
+  const blink = clamp(1-Math.pow(Math.abs(sin(0.11,0,1)),20)*28, 0.04, 1);
+  // Head proportions — natural, slightly oval
+  const Rx=40, Ry=46;
+
+  g.save();
+  g.translate(hcx, hcy);
+  g.rotate(tiltDeg*(PI/180));
+
+  // ── SKULL ──────────────────────────────────────────────────────────────────
+  g.beginPath(); g.ellipse(0,0,Rx,Ry,0,0,TAU);
+  const sk = skinFill(0,0,Rx);
+  g.fillStyle=sk; g.fill();
+  // holographic rim
+  g.fillStyle=skinRim(0,0,Rx); g.fill();
+  // edge stroke
+  g.strokeStyle='rgba(0,185,220,0.35)'; g.lineWidth=1.2;
+  glow('#00D4FF',8); g.stroke(); noG();
+
+  // ── NECK SHADOW ────────────────────────────────────────────────────────────
+  g.beginPath(); g.ellipse(0,Ry-5,18,8,0,PI,TAU);
+  g.fillStyle='rgba(0,0,0,0.22)'; g.fill();
+
+  // ── HAIR — short, side-swept, clearly human ────────────────────────────────
+  // Main hair mass — rounded cap, NOT a triangle
+  g.save();
+  g.beginPath();
+  // Outer hair silhouette — starts at temples, arcs over the top, round crown
+  g.moveTo(-Rx+4, 6);
+  g.bezierCurveTo(-Rx-6, -14,  -Rx-4, -Ry-2,  0, -Ry-4);
+  g.bezierCurveTo( Rx+4, -Ry-2,  Rx+6, -14,  Rx-4, 6);
+  // Hairline across forehead — natural M-shape
+  g.bezierCurveTo( Rx-10, -Ry+30,  16, -Ry+18,  6, -Ry+20);
+  g.bezierCurveTo( 2, -Ry+14,  -2, -Ry+14,  -6, -Ry+20);
+  g.bezierCurveTo(-16, -Ry+18,  -Rx+10, -Ry+30,  -Rx+4, 6);
+  g.closePath();
+  const hg = g.createLinearGradient(0,-Ry-4, 0, 10);
+  hg.addColorStop(0,   'rgba(18,10,4,0.97)');  // dark root at crown
+  hg.addColorStop(0.4, 'rgba(30,16,6,0.95)');  // warm dark brown
+  hg.addColorStop(0.75,'rgba(50,28,10,0.88)');  // lighter toward hairline
+  hg.addColorStop(1,   'rgba(70,40,14,0.60)');  // semi-transparent at hairline
+  g.fillStyle=hg; g.fill();
+  // Hair highlight — catches light
+  g.beginPath();
+  g.ellipse(-6, -Ry+4, 12, 6, -0.3, 0, TAU);
+  g.fillStyle='rgba(80,50,20,0.35)'; g.fill();
+  // Holographic hair sheen
+  g.beginPath();
+  g.ellipse(-8, -Ry+8, 10, 5, -0.25, 0, PI);
+  g.fillStyle='rgba(0,180,220,0.12)'; g.fill();
+  g.restore();
+
+  // ── EYEBROWS ───────────────────────────────────────────────────────────────
+  [[-24,-18,-13,-24,-3,-20],[3,-20,13,-24,24,-18]].forEach(([x1,y1,cx,cy,x2,y2])=>{
+    g.beginPath(); g.moveTo(x1,y1); g.quadraticCurveTo(cx,cy,x2,y2);
+    g.strokeStyle='rgba(40,20,8,0.90)'; g.lineWidth=3.5; g.lineCap='round'; g.stroke();
+    // subtle cyan overlay on brows
+    g.strokeStyle='rgba(0,200,240,0.18)'; g.lineWidth=3.5; g.stroke();
+  });
+
+  // ── EYES ───────────────────────────────────────────────────────────────────
+  [-16, 16].forEach((ex,si)=>{
+    const ey=-6;
+    // eye socket shadow
+    g.beginPath(); g.ellipse(ex,ey,11,8.5,0,0,TAU);
+    g.fillStyle='rgba(30,10,0,0.45)'; g.fill();
+    // sclera — white
+    g.beginPath(); g.ellipse(ex,ey,8.5,6.2*blink,0,0,TAU);
+    const sc=g.createRadialGradient(ex-2.5,ey-2,1,ex,ey,9);
+    sc.addColorStop(0,'rgba(248,248,252,0.98)');
+    sc.addColorStop(1,'rgba(210,230,240,0.90)');
+    g.fillStyle=sc; g.fill();
+    // iris — brown base + cyan glow (brand touch)
+    const ir=g.createRadialGradient(ex-1,ey-1,.5,ex,ey,5.5);
+    ir.addColorStop(0,'rgba(100,180,220,1.0)');  // cyan center for brand
+    ir.addColorStop(0.35,'rgba(50,110,170,1.0)');
+    ir.addColorStop(0.70,'rgba(20,55,110,1.0)');
+    ir.addColorStop(1,'rgba(5,15,30,1.0)');
+    g.beginPath(); g.ellipse(ex,ey,5.5,5.5*blink,0,0,TAU);
+    g.fillStyle=ir; glow('#00C4E8',8); g.fill(); noG();
+    // pupil
+    const px=ex+sin(0.26,si*1.5,1.0), py=ey+sin(0.20,si*1.1,0.8);
+    g.beginPath(); g.ellipse(px,py,2.4,2.4*blink,0,0,TAU);
+    g.fillStyle='#050810'; g.fill();
+    // specular dots
+    g.beginPath(); g.arc(ex-2,ey-2,1.6,0,TAU);
+    g.fillStyle='rgba(255,255,255,0.96)'; g.fill();
+    g.beginPath(); g.arc(ex+2.2,ey+1.6,.85,0,TAU);
+    g.fillStyle='rgba(255,255,255,0.55)'; g.fill();
+    // eyelid line
+    g.beginPath();
+    g.moveTo(ex-8.5,ey); g.quadraticCurveTo(ex,ey-(6.2*blink)-2,ex+8.5,ey);
+    g.strokeStyle='rgba(20,10,0,0.55)'; g.lineWidth=1.0; g.stroke();
+    // lower lash line
+    g.beginPath();
+    g.moveTo(ex-7,ey); g.quadraticCurveTo(ex,ey+(4.5*blink)+1,ex+7,ey);
+    g.strokeStyle='rgba(20,10,0,0.28)'; g.lineWidth=0.7; g.stroke();
+  });
+
+  // ── NOSE ────────────────────────────────────────────────────────────────────
+  // Bridge
+  g.beginPath();
+  g.moveTo(-2.5,4); g.bezierCurveTo(-4.5,10,-6,16,-5,20);
+  g.moveTo( 2.5,4); g.bezierCurveTo( 4.5,10, 6,16,  5,20);
+  g.strokeStyle='rgba(100,55,20,0.40)'; g.lineWidth=1.0; g.stroke();
+  // Tip + nostrils
+  g.beginPath();
+  g.ellipse(-6,21,3.5,2.5,0.32,0,TAU);
+  g.ellipse( 6,21,3.5,2.5,-0.32,0,TAU);
+  g.fillStyle='rgba(60,25,5,0.45)'; g.fill();
+  // Nose tip highlight
+  g.beginPath(); g.ellipse(0,18,4,3,0,0,TAU);
+  g.fillStyle='rgba(255,200,150,0.18)'; g.fill();
+
+  // ── MOUTH ──────────────────────────────────────────────────────────────────
+  const smile = 0.18+(sin(0.55,0,1)+1)*0.07;
+  // Upper lip
+  g.beginPath();
+  g.moveTo(-12,29);
+  g.bezierCurveTo(-7,26,-4,25, 0,26.5+smile*1.5);
+  g.bezierCurveTo( 4,25, 7,26,12,29);
+  g.strokeStyle='rgba(160,80,40,0.75)'; g.lineWidth=1.6; g.stroke();
+  // Lower lip
+  g.beginPath();
+  g.moveTo(-11,30.5);
+  g.bezierCurveTo(-5,33+smile*5, 5,33+smile*5,11,30.5);
+  g.strokeStyle='rgba(180,90,45,0.60)'; g.lineWidth=1.4; g.stroke();
+  // Mouth fill (lips)
+  g.beginPath();
+  g.moveTo(-12,29);
+  g.bezierCurveTo(-7,26,-4,25,0,26.5+smile*1.5);
+  g.bezierCurveTo(4,25,7,26,12,29);
+  g.bezierCurveTo(7,33+smile*5,-7,33+smile*5,-12,29);
+  g.fillStyle='rgba(200,100,55,0.35)'; g.fill();
+  // mouth corner divot
+  g.beginPath(); g.moveTo(-12,29); g.lineTo(-11,29.8);
+  g.moveTo( 12,29); g.lineTo( 11,29.8);
+  g.strokeStyle='rgba(100,40,10,0.35)'; g.lineWidth=0.8; g.stroke();
+  // Subtle lip holographic sheen
+  g.beginPath(); g.ellipse(0,30,6,2.5,0,0,TAU);
+  g.fillStyle='rgba(0,195,240,0.07)'; g.fill();
+
+  // ── EARS ────────────────────────────────────────────────────────────────────
+  [-1,1].forEach(sx=>{
+    const ex2=sx*(Rx-1), ey2=4;
+    g.beginPath(); g.ellipse(ex2,ey2,7,11,-sx*0.15,0,TAU);
+    g.fillStyle=skinFill(ex2,ey2,7); g.fill();
+    g.strokeStyle='rgba(0,195,238,0.28)'; g.lineWidth=0.8; g.stroke();
+    // inner ear
+    g.beginPath(); g.ellipse(ex2,ey2,3.5,6,0,0,PI);
+    g.strokeStyle='rgba(120,60,20,0.30)'; g.lineWidth=0.6; g.stroke();
+  });
+
+  // ── CHEEKBONES ─────────────────────────────────────────────────────────────
+  [-22,22].forEach(cx2=>{
+    g.beginPath(); g.ellipse(cx2,8,10,5,0,0,TAU);
+    g.fillStyle='rgba(220,120,80,0.10)'; g.fill();
+  });
+
+  // ── CHIN shadow ─────────────────────────────────────────────────────────────
+  g.beginPath(); g.ellipse(0,Ry-5,9,4.5,0,0,PI);
+  g.strokeStyle='rgba(80,35,10,0.20)'; g.lineWidth=0.7; g.stroke();
+
+  // ── HOLOGRAPHIC face scan ──────────────────────────────────────────────────
+  const sl=((T*28)%96)-14;
+  g.save();
+  g.beginPath(); g.ellipse(0,0,Rx,Ry,0,0,TAU); g.clip();
+  const slg=g.createLinearGradient(0,sl-12,0,sl+12);
+  slg.addColorStop(0,'rgba(0,212,255,0)');
+  slg.addColorStop(.5,'rgba(0,212,255,0.08)');
+  slg.addColorStop(1,'rgba(0,212,255,0)');
+  g.fillStyle=slg; g.fillRect(-Rx-5,sl-12,(Rx+5)*2,24);
+  g.restore();
+
+  g.restore();
+}
+
+// ─── TORSO ────────────────────────────────────────────────────────────────────
+function drawTorso(lShJ,rShJ,lHiJ,rHiJ,breath){
+  const lW=lerp(lShJ.x,lHiJ.x,0.55)+5;
+  const rW=lerp(rShJ.x,rHiJ.x,0.55)-5;
+  const mY=lerp(lShJ.y,lHiJ.y,0.52);
+  g.save();
+  g.beginPath();
+  g.moveTo(lShJ.x+5,lShJ.y+4);
+  g.bezierCurveTo(lShJ.x+2,lShJ.y+38, lW,mY-18, lW-2,mY+8);
+  g.bezierCurveTo(lW,mY+32, lHiJ.x+5,lHiJ.y-22, lHiJ.x+2,lHiJ.y+4);
+  g.lineTo(rHiJ.x-2,rHiJ.y+4);
+  g.bezierCurveTo(rHiJ.x-5,lHiJ.y-22, rW,mY+32, rW+2,mY+8);
+  g.bezierCurveTo(rW,mY-18, rShJ.x-2,rShJ.y+38, rShJ.x-5,rShJ.y+4);
+  g.closePath();
+  const tg=g.createLinearGradient(lShJ.x,lShJ.y,rShJ.x,lShJ.y);
+  tg.addColorStop(0,  'rgba(18,80,160,0.88)');
+  tg.addColorStop(0.2,'rgba(25,100,190,0.80)');
+  tg.addColorStop(0.5,'rgba(8,50,120,0.90)');
+  tg.addColorStop(0.8,'rgba(25,100,190,0.80)');
+  tg.addColorStop(1,  'rgba(18,80,160,0.88)');
+  glow('#00D4FF',16); g.fillStyle=tg; g.fill(); noG();
+  g.strokeStyle='rgba(0,212,255,0.65)'; g.lineWidth=1.2;
+  glow('#00D4FF',7); g.stroke(); noG();
+  // specular
+  g.save(); g.clip();
+  const sp=g.createRadialGradient(lShJ.x+18,lShJ.y+10,4, lShJ.x+30,lShJ.y+48,55);
+  sp.addColorStop(0,'rgba(200,230,255,0.18)');
+  sp.addColorStop(.5,'rgba(100,175,240,0.06)');
+  sp.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=sp; g.fill(); g.restore();
+  // collar
+  const mx=(lShJ.x+rShJ.x)/2;
+  g.beginPath();
+  g.moveTo(mx,lShJ.y+6); g.quadraticCurveTo(mx-26,lShJ.y+2,lShJ.x+8,lShJ.y+8);
+  g.moveTo(mx,lShJ.y+6); g.quadraticCurveTo(mx+26,lShJ.y+2,rShJ.x-8,rShJ.y+8);
+  g.strokeStyle='rgba(0,212,255,0.28)'; g.lineWidth=1.0; g.stroke();
+  // center line
+  g.beginPath(); g.moveTo(mx,lShJ.y+14); g.lineTo(mx,lHiJ.y-12);
+  g.strokeStyle='rgba(0,212,255,0.12)'; g.lineWidth=0.7; g.stroke();
+  g.restore();
+}
+
+// ─── DRAW FULL HUMAN FIGURE ──────────────────────────────────────────────────
+function drawHuman(anim){
+  const {breath,sway,hipRock,headBob,headTilt,lSh,rSh,lEl,rEl,lHi,rHi,lKn,rKn,phaseId}=anim;
+  const CYAN='#00D4FF';
+
+  const rootX=CX+sway, rootY=400+breath*.3;
+  const spineLen=150;
+  const shY=rootY-spineLen-breath*1.5, shX=rootX+hipRock*.5;
+
+  const lShJ={x:shX-54, y:shY}, rShJ={x:shX+54, y:shY};
+  const lElJ=fk(lShJ.x,lShJ.y,lSh,88);
+  const rElJ=fk(rShJ.x,rShJ.y,rSh,88);
+  const lWrJ=fk(lElJ.x,lElJ.y,lSh+lEl,72);
+  const rWrJ=fk(rElJ.x,rElJ.y,rSh+rEl,72);
+
+  const lHiJ={x:rootX-26+hipRock,y:rootY};
+  const rHiJ={x:rootX+26+hipRock,y:rootY};
+  const lKnJ=fk(lHiJ.x,lHiJ.y,lHi,108);
+  const rKnJ=fk(rHiJ.x,rHiJ.y,rHi,108);
+  const lAnJ=fk(lKnJ.x,lKnJ.y,lHi+lKn,98);
+  const rAnJ=fk(rKnJ.x,rKnJ.y,rHi+rKn,98);
+
+  const headX=shX+headTilt*.4;
+  const headY=shY-58+headBob;
+
+  function arm(shJ,elJ,wrJ,side,alpha){
+    const sf1=skinFill(shJ.x,shJ.y,20);
+    const sf2=skinFill(elJ.x,elJ.y,15);
+    limb(shJ.x,shJ.y,20, elJ.x,elJ.y,14, sf1,'rgba(0,180,220,0.55)',alpha,alpha>.8?CYAN:null);
+    limb(elJ.x,elJ.y,14, wrJ.x,wrJ.y,10, sf2,'rgba(0,175,215,0.45)',alpha);
+    // hand
+    g.save(); g.globalAlpha=alpha;
+    g.beginPath(); g.ellipse(wrJ.x+side*4,wrJ.y+14,10,13,0.06*side,0,TAU);
+    g.fillStyle=skinFill(wrJ.x,wrJ.y+14,10);
+    glow(CYAN,8); g.fill(); noG();
+    g.strokeStyle='rgba(0,190,230,0.50)'; g.lineWidth=0.9; g.stroke();
+    // rim over hand
+    g.fillStyle=skinRim(wrJ.x,wrJ.y+14,10); g.fill();
+    // fingers
+    for(let i=-1;i<=1;i++){
+      const fx=wrJ.x+side*4+i*5;
+      g.beginPath(); g.moveTo(fx,wrJ.y+6); g.lineTo(fx+i*.6,wrJ.y-10);
+      g.strokeStyle='rgba(0,195,240,0.50)'; g.lineWidth=2.5; g.lineCap='round'; g.stroke();
+      g.beginPath(); g.arc(fx+i*.6,wrJ.y-10,1.4,0,TAU);
+      g.fillStyle='rgba(0,190,235,0.45)'; g.fill();
+    }
+    // thumb
+    g.beginPath();
+    g.moveTo(wrJ.x+side*10,wrJ.y+3);
+    g.quadraticCurveTo(wrJ.x+side*15,wrJ.y+7,wrJ.x+side*16,wrJ.y+16);
+    g.strokeStyle='rgba(0,190,240,0.48)'; g.lineWidth=2.4; g.lineCap='round'; g.stroke();
+    g.restore();
+  }
+
+  function leg(hiJ,knJ,anJ,side,alpha){
+    const tf=clothFill(hiJ.x,hiJ.y,26);
+    const sf=clothFill(knJ.x,knJ.y,18);
+    limb(hiJ.x,hiJ.y,26, knJ.x,knJ.y,20, tf,'rgba(0,195,240,0.55)',alpha,alpha>.85?CYAN:null);
+    limb(knJ.x,knJ.y,20, anJ.x,anJ.y,13, sf,'rgba(0,190,238,0.48)',alpha);
+    // knee cap
+    g.save(); g.globalAlpha=alpha*.65;
+    g.beginPath(); g.arc(knJ.x,knJ.y,7,0,TAU);
+    const kg=g.createRadialGradient(knJ.x-2.5,knJ.y-2.5,1,knJ.x,knJ.y,8);
+    kg.addColorStop(0,'rgba(150,215,255,0.50)'); kg.addColorStop(1,'rgba(0,50,100,0)');
+    g.fillStyle=kg; g.fill(); g.restore();
+    // shoe / foot
+    g.save(); g.globalAlpha=alpha;
+    g.beginPath(); g.ellipse(anJ.x+side*14,anJ.y+13,25,10,.09*side,0,TAU);
+    const fg=g.createLinearGradient(anJ.x-8,anJ.y+8,anJ.x+side*26,anJ.y+20);
+    fg.addColorStop(0,'rgba(12,50,100,0.90)');
+    fg.addColorStop(.5,'rgba(6,28,70,0.92)');
+    fg.addColorStop(1,'rgba(10,45,90,0.85)');
+    glow(CYAN,6); g.fillStyle=fg; g.fill(); noG();
+    g.strokeStyle='rgba(0,212,255,0.58)'; g.lineWidth=0.9; g.stroke();
+    g.restore();
+  }
+
+  // depth-sort back limbs
+  const lLegBack=lHi<rHi, lArmBack=lSh>rSh;
+
+  if(lLegBack) leg(lHiJ,lKnJ,lAnJ,-1,.60);
+  else         leg(rHiJ,rKnJ,rAnJ, 1,.60);
+
+  if(lArmBack) arm(lShJ,lElJ,lWrJ,-1,.60);
+  else         arm(rShJ,rElJ,rWrJ, 1,.60);
+
+  // neck
+  limb(shX,shY+6, shX,shY-26, 12,10,
+       skinFill(shX,shY+6,12),'rgba(0,185,228,0.50)',0.88,null);
+
+  drawTorso(lShJ,rShJ,lHiJ,rHiJ,breath);
+
+  // front leg
+  if(lLegBack) leg(rHiJ,rKnJ,rAnJ, 1,.96);
+  else         leg(lHiJ,lKnJ,lAnJ,-1,.96);
+
+  // front arm
+  if(lArmBack) arm(rShJ,rElJ,rWrJ, 1,.96);
+  else         arm(lShJ,lElJ,lWrJ,-1,.96);
+
+  // shoulder spheres
+  [lShJ,rShJ].forEach(j=>{
+    g.beginPath(); g.arc(j.x,j.y,9,0,TAU);
+    const sg=g.createRadialGradient(j.x-3.5,j.y-3.5,1,j.x,j.y,9);
+    sg.addColorStop(0,'rgba(170,220,255,0.55)');
+    sg.addColorStop(.4,'rgba(0,160,220,0.40)');
+    sg.addColorStop(1,'rgba(0,45,90,0.30)');
+    g.fillStyle=sg; glow(CYAN,14); g.fill(); noG();
+    g.strokeStyle='rgba(0,212,255,0.50)'; g.lineWidth=0.9; g.stroke();
+  });
+
+  // head (drawn last — always on top)
+  drawFace(headX, headY, headTilt);
+}
+
+// ─── ENVIRONMENT FX ─────────────────────────────────────────────────────────
+const ORBS=Array.from({length:55},(_,i)=>({
+  a:(i/55)*TAU, r:188+Math.sin(i*.85)*15,
+  sz:.5+Math.random()*1.6, al:.16+Math.random()*0.44,
+  sp:.003+Math.random()*.005, ly:Math.random()>.5?1:-1
+}));
+function drawOrbit(){
+  ORBS.forEach(p=>{
+    const a=p.a+T*p.sp*80;
+    const px=CX+Math.cos(a)*p.r*.8, py=348+Math.sin(a)*p.r*.22*p.ly;
+    const d=(Math.sin(a)*p.ly+1)/2;
+    if(d<.06) return;
+    const col=d>.5?'#00D4FF':'#00F5A0';
+    glow(col,4); g.beginPath(); g.arc(px,py,p.sz*(.3+d*.8),0,TAU);
+    g.fillStyle=col; g.globalAlpha=p.al*(.18+d*.82); g.fill();
+    noG(); g.globalAlpha=1;
+  });
+}
+const PULSES=[];let nP=0;
+function doPulses(){
+  if(T>nP){PULSES.push({r:0,a:.42});nP=T+3.2+Math.random()*1.5;}
+  for(let i=PULSES.length-1;i>=0;i--){
+    const p=PULSES[i]; p.r+=1.5; p.a*=.970;
+    if(p.a<.01||p.r>185){PULSES.splice(i,1);continue;}
+    glow('#00D4FF',12); g.beginPath(); g.arc(CX,348,p.r,0,TAU);
+    g.strokeStyle='#00D4FF'; g.lineWidth=1.0;
+    g.globalAlpha=p.a; g.stroke(); noG(); g.globalAlpha=1;
+  }
+}
+function drawScan(){
+  const sy=((T*28)%(H+80))-40;
+  const sg=g.createLinearGradient(0,sy-22,0,sy+22);
+  sg.addColorStop(0,'rgba(0,212,255,0)');
+  sg.addColorStop(.5,'rgba(0,212,255,0.045)');
+  sg.addColorStop(1,'rgba(0,212,255,0)');
+  g.fillStyle=sg; g.fillRect(0,sy-22,W,44);
+}
+
+// ─── HUD ─────────────────────────────────────────────────────────────────────
+function drawHUD(anim){
+  const pulse=(sin(1.3,0,1)+1)/2;
+  const cc=[{x:12,y:8,dx:1,dy:1},{x:380,y:8,dx:-1,dy:1},{x:12,y:660,dx:1,dy:-1},{x:380,y:660,dx:-1,dy:-1}];
+  g.save();
+  g.strokeStyle='#00D4FF'; g.lineWidth=2; g.lineCap='square';
+  g.globalAlpha=.24+pulse*.10; glow('#00D4FF',7);
+  cc.forEach(c=>{
+    g.beginPath(); g.moveTo(c.x,c.y+c.dy*22); g.lineTo(c.x,c.y); g.lineTo(c.x+c.dx*22,c.y); g.stroke();
+  }); noG();
+  // face ring
+  const headY=342+anim.headBob;
+  g.globalAlpha=.16+pulse*.09; g.strokeStyle='#00F5A0'; g.lineWidth=0.7; g.setLineDash([4,7]);
+  glow('#00F5A0',7); g.beginPath(); g.arc(CX,headY,65,0,TAU); g.stroke(); noG(); g.setLineDash([]);
+  // crosshair
+  g.globalAlpha=.12; g.strokeStyle='#00F5A0'; g.lineWidth=0.5;
+  g.beginPath(); g.moveTo(CX-75,headY); g.lineTo(CX+75,headY); g.stroke();
+  g.beginPath(); g.moveTo(CX,headY-75); g.lineTo(CX,headY+75); g.stroke();
+  // floating tags
+  [{t:'HUMAN · VERIFIED',a:.8,r:205},{t:'ID: CONFIRMED',a:2.6,r:208},{t:'TASK READY',a:4.4,r:202}]
+    .forEach(tag=>{
+      const a=tag.a+T*.09;
+      const px=CX+Math.cos(a)*tag.r, py=355+Math.sin(a)*tag.r*.22;
+      const al=((sin(.65,tag.a,1)+1)/2)*.50;
+      g.globalAlpha=al; g.font='bold 9.5px "Courier New",monospace';
+      g.fillStyle='#00F5A0'; g.textAlign='center'; g.fillText(tag.t,px,py);
+    });
+  // mode label
+  const modes=['IDLE','WAVE','WALK','LOOK'];
+  g.globalAlpha=.40+pulse*.10; g.font='bold 9px "Courier New",monospace';
+  g.fillStyle='#00F5A0'; g.textAlign='left'; g.fillText('MODE: '+modes[anim.phaseId],18,655);
+  // status bar
+  g.globalAlpha=.24+pulse*.07; g.fillStyle='#00D4FF'; g.textAlign='center';
+  g.font='9px "Courier New",monospace';
+  g.fillText(`MATCH ${Math.floor(96+sin(.3,0,2))}%  ·  STATUS: ACTIVE  ·  TASKS: ${Math.floor(1847+sin(.1,0,8))}`,CX,655);
+  g.restore();
+}
+
+// ─── RENDER LOOP ─────────────────────────────────────────────────────────────
+function render(){
+  T+=0.016;
+  const anim=getAnim();
+  g.clearRect(0,0,W,H);
+  // ambient glow
+  const bg=g.createRadialGradient(CX,335,10,CX,335,225);
+  bg.addColorStop(0,'rgba(0,16,32,0.38)');
+  bg.addColorStop(1,'rgba(2,6,8,0)');
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  // orbit rings
+  [188,168,145].forEach((r,i)=>{
+    g.save(); g.globalAlpha=.038+((sin(1.1,i*.9,1)+1)/2)*.032;
+    g.strokeStyle=i===1?'#00F5A0':'#00D4FF'; g.lineWidth=0.5;
+    if(i===1) g.setLineDash([3,8]);
+    glow('#00D4FF',4); g.beginPath(); g.arc(CX,348,r,0,TAU); g.stroke(); noG();
+    g.setLineDash([]); g.restore();
+  });
+
+  drawHuman(anim);
+  drawOrbit();
+  drawScan();
+  doPulses();
+  drawHUD(anim);
+
+  requestAnimationFrame(render);
+}
+render();
+</script>
+</body>
+</html>

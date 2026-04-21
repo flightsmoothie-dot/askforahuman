@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AskForAHuman — Logo Preview</title>
+<style>
+  body { margin:0; background:#020608; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; gap:48px; font-family:'Inter',sans-serif; }
+  h2 { color:rgba(232,244,255,0.4); font-size:11px; letter-spacing:4px; text-transform:uppercase; margin:0; }
+  .preview-box { display:flex; flex-direction:column; align-items:center; gap:16px; }
+
+  /* Dark bg (site use) */
+  .on-dark { background:#020608; padding:40px 60px; border-radius:20px; border:1px solid rgba(0,212,255,0.1); }
+
+  /* Light bg version */
+  .on-light { background:#f0f4f8; padding:40px 60px; border-radius:20px; }
+
+  /* Small — nav size -->
+  .small img, .small object { width:240px; }
+
+  /* Full size -->
+  .full img, .full object { width:480px; }
+</style>
+</head>
+<body>
+
+  <div class="preview-box">
+    <h2>Full Size — Dark Background</h2>
+    <div class="on-dark full">
+      <img src="logo.svg" width="480" height="160" alt="AskForAHuman logo">
+    </div>
+  </div>
+
+  <div class="preview-box">
+    <h2>Nav Size — Dark Background</h2>
+    <div class="on-dark small">
+      <img src="logo.svg" width="240" height="80" alt="AskForAHuman logo">
+    </div>
+  </div>
+
+  <div class="preview-box">
+    <h2>Full Size — Light Background</h2>
+    <div class="on-light full">
+      <img src="logo.svg" width="480" height="160" alt="AskForAHuman logo">
+    </div>
+  </div>
+
+  <p style="color:rgba(232,244,255,0.3);font-size:12px;margin-top:16px;">logo.svg — scalable vector · embed in any size · edit colors in the SVG</p>
+</body>
+</html>

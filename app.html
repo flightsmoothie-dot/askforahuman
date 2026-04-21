@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AskForAHuman App</title>
+<meta name="description" content="Hire verified humans for tasks AI can't do. Mobile app.">
+<meta name="theme-color" content="#020608">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AskForAHuman">
+<link rel="manifest" href="manifest.json">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap');
+
+:root {
+  --cyan:#00D4FF; --green:#00F5A0; --bg:#020608; --bg2:#060C10;
+  --surface:rgba(255,255,255,0.045); --border:rgba(0,212,255,0.12);
+  --text:#E8F4FF; --muted:rgba(232,244,255,0.50);
+  --nav-h:60px; --tab-h:68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow:hidden; font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); }
+
+/* ── TOP NAV ──────────────────────────────────────────────────────────── */
+.app-nav {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  height:var(--nav-h); display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px; padding-top:env(safe-area-inset-top,0px);
+  background:rgba(2,6,8,0.96); backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+}
+.nav-brand { font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:700; }
+.nav-brand span { color:var(--cyan); }
+.nav-right { display:flex; align-items:center; gap:10px; }
+.nav-pill { background:rgba(0,212,255,0.12); border:1px solid rgba(0,212,255,0.28); color:var(--cyan); font-size:10px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:1.5px; }
+.nav-avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--cyan),var(--green)); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; color:#000; cursor:pointer; }
+
+/* ── SCROLL CONTAINER ──────────────────────────────────────────────────── */
+.app-body {
+  position:fixed; top:var(--nav-h); bottom:0; left:0; right:0;
+  overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+}
+.page { display:none; min-height:100%; padding-bottom:calc(var(--tab-h) + var(--safe-bottom) + 16px); }
+.page.active { display:block; }
+
+/* ── BOTTOM TAB BAR ────────────────────────────────────────────────────── */
+.tab-bar {
+  position:fixed; bottom:0; left:0; right:0; z-index:100;
+  height:calc(var(--tab-h) + var(--safe-bottom));
+  padding-bottom:var(--safe-bottom);
+  background:rgba(2,6,8,0.97); backdrop-filter:blur(24px);
+  border-top:1px solid var(--border);
+  display:flex; align-items:flex-start; padding-top:8px;
+}
+.tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; padding:4px 0; position:relative; transition:opacity 0.15s; }
+.tab:active { opacity:0.7; }
+.tab-icon { font-size:22px; line-height:1; }
+.tab-label { font-size:10px; font-weight:600; color:var(--muted); letter-spacing:0.5px; transition:color 0.15s; }
+.tab.active .tab-label { color:var(--cyan); }
+.tab.active .tab-icon { filter:drop-shadow(0 0 6px var(--cyan)); }
+.tab-dot { position:absolute; top:0; right:calc(50% - 18px); width:8px; height:8px; border-radius:50%; background:var(--green); border:2px solid var(--bg); display:none; }
+.tab.has-notif .tab-dot { display:block; }
+
+/* ── SHARED SECTION STYLES ────────────────────────────────────────────── */
+.section { padding:20px 16px; }
+.section-label { font-size:11px; font-weight:700; letter-spacing:3px; color:var(--cyan); text-transform:uppercase; margin-bottom:14px; opacity:0.85; }
+.section-title { font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:700; color:#FFF; margin-bottom:8px; line-height:1.2; }
+
+/* ── HOME PAGE ─────────────────────────────────────────────────────────── */
+.home-hero {
+  background:radial-gradient(ellipse at 50% 0%,rgba(0,212,255,0.12),transparent 65%),
+             radial-gradient(ellipse at 80% 80%,rgba(0,245,160,0.06),transparent 55%);
+  padding:28px 20px 24px;
+  text-align:center; position:relative; overflow:hidden;
+}
+.home-hero-grid {
+  position:absolute; inset:0;
+  background-image:linear-gradient(rgba(0,212,255,0.04) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(0,212,255,0.04) 1px,transparent 1px);
+  background-size:32px 32px;
+  pointer-events:none;
+}
+.home-char-wrap {
+  position:relative; z-index:1;
+  width:200px; height:200px; margin:0 auto 16px;
+  display:flex; align-items:center; justify-content:center;
+}
+.home-char-wrap iframe {
+  width:260px; height:260px; border:none; background:transparent;
+  pointer-events:none; margin-top:-30px;
+}
+.home-tagline { font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; color:#FFF; line-height:1.15; margin-bottom:10px; position:relative; z-index:1; }
+.home-tagline span { color:var(--cyan); }
+.home-sub { font-size:14px; color:var(--muted); margin-bottom:24px; position:relative; z-index:1; }
+.home-ctas { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; position:relative; z-index:1; }
+.btn-app { font-size:14px; font-weight:700; padding:13px 24px; border-radius:12px; border:none; cursor:pointer; font-family:inherit; transition:all 0.18s; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.btn-app.primary { background:linear-gradient(135deg,var(--cyan),#0099BB); color:#000; box-shadow:0 4px 24px rgba(0,212,255,0.28); }
+.btn-app.primary:active { transform:scale(0.97); }
+.btn-app.outline { background:transparent; border:1px solid rgba(255,255,255,0.15); color:#FFF; }
+.btn-app.outline:active { border-color:var(--cyan); color:var(--cyan); }
+
+/* stats strip */
+.stats-strip { display:flex; justify-content:center; gap:0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+.stat-item { flex:1; text-align:center; padding:14px 8px; border-right:1px solid var(--border); }
+.stat-item:last-child { border-right:none; }
+.stat-num { font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; color:#FFF; }
+.stat-num span { color:var(--cyan); }
+.stat-lbl { font-size:10px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; }
+
+/* category pills */
+.cat-pills { display:flex; gap:8px; overflow-x:auto; padding:16px 16px; scrollbar-width:none; }
+.cat-pills::-webkit-scrollbar { display:none; }
+.cat-pill {
+  flex-shrink:0; display:flex; align-items:center; gap:6px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:30px; padding:8px 14px;
+  font-size:13px; font-weight:600; color:var(--text); cursor:pointer;
+  transition:all 0.18s; white-space:nowrap;
+}
+.cat-pill.active, .cat-pill:active { background:rgba(0,212,255,0.12); border-color:rgba(0,212,255,0.4); color:var(--cyan); }
+.cat-pill-icon { font-size:15px; }
+
+/* task cards */
+.tasks-list { padding:0 16px 16px; display:flex; flex-direction:column; gap:12px; }
+.task-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:16px;
+  transition:all 0.18s; cursor:pointer;
+}
+.task-card:active { transform:scale(0.99); border-color:rgba(0,212,255,0.3); }
+.tc-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+.tc-cat { font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--cyan); background:rgba(0,212,255,0.1); padding:3px 9px; border-radius:6px; }
+.tc-price { font-size:17px; font-weight:800; color:var(--green); }
+.tc-price .unit { font-size:11px; font-weight:500; color:var(--muted); }
+.tc-title { font-size:15px; font-weight:700; color:#FFF; line-height:1.35; margin-bottom:8px; }
+.tc-desc { font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:12px; }
+.tc-bottom { display:flex; align-items:center; justify-content:space-between; }
+.tc-meta { font-size:12px; color:var(--muted); display:flex; gap:10px; }
+.tc-apply {
+  background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.28);
+  color:var(--cyan); font-size:13px; font-weight:700; padding:7px 16px;
+  border-radius:8px; cursor:pointer; font-family:inherit; transition:all 0.18s;
+}
+.tc-apply:active { background:rgba(0,212,255,0.22); }
+
+/* ── POST TASK PAGE ────────────────────────────────────────────────────── */
+.post-form { padding:20px 16px; display:flex; flex-direction:column; gap:16px; }
+.form-group { display:flex; flex-direction:column; gap:6px; }
+.form-label { font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); }
+.form-input, .form-select, .form-textarea {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:13px 16px; font-size:15px; color:var(--text); font-family:'Inter',sans-serif;
+  width:100%; outline:none; transition:border-color 0.18s;
+  -webkit-appearance:none; appearance:none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color:rgba(0,212,255,0.5); }
+.form-textarea { resize:none; min-height:100px; line-height:1.5; }
+.form-select { cursor:pointer; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300D4FF' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
+.budget-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.payment-options { display:flex; gap:8px; flex-wrap:wrap; }
+.pay-opt {
+  flex:1; min-width:calc(50% - 4px); padding:12px; background:var(--surface);
+  border:1px solid var(--border); border-radius:12px; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:4px; transition:all 0.18s;
+}
+.pay-opt.active { border-color:rgba(0,212,255,0.45); background:rgba(0,212,255,0.08); }
+.pay-opt-icon { font-size:22px; }
+.pay-opt-label { font-size:12px; font-weight:600; color:var(--muted); }
+.pay-opt.active .pay-opt-label { color:var(--cyan); }
+.btn-submit {
+  background:linear-gradient(135deg,var(--cyan),#0099BB); color:#000;
+  font-size:16px; font-weight:800; padding:17px; border-radius:14px;
+  border:none; cursor:pointer; font-family:inherit; width:100%;
+  box-shadow:0 4px 28px rgba(0,212,255,0.30); transition:all 0.18s;
+  margin-top:8px;
+}
+.btn-submit:active { transform:scale(0.98); }
+
+/* ── MY TASKS PAGE ─────────────────────────────────────────────────────── */
+.my-tasks-header { padding:20px 16px 8px; }
+.empty-state { text-align:center; padding:60px 24px; }
+.empty-icon { font-size:56px; margin-bottom:16px; }
+.empty-title { font-size:18px; font-weight:700; color:#FFF; margin-bottom:8px; }
+.empty-sub { font-size:14px; color:var(--muted); margin-bottom:24px; line-height:1.5; }
+.status-badge { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:3px 10px; border-radius:20px; }
+.status-badge.active { background:rgba(0,245,160,0.12); color:var(--green); }
+.status-badge.pending { background:rgba(247,183,49,0.12); color:#F7B731; }
+.status-badge.done { background:rgba(255,255,255,0.08); color:var(--muted); }
+.my-task-item { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; margin:0 16px 10px; }
+.mti-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.mti-title { font-size:15px; font-weight:700; color:#FFF; }
+.mti-price { font-size:15px; font-weight:800; color:var(--green); }
+.mti-meta { font-size:12px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap; }
+.mti-progress { margin-top:12px; }
+.progress-bar { height:4px; background:rgba(255,255,255,0.08); border-radius:2px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--cyan),var(--green)); border-radius:2px; transition:width 0.5s; }
+
+/* ── PROFILE PAGE ──────────────────────────────────────────────────────── */
+.profile-header { padding:28px 16px 20px; text-align:center; }
+.profile-avatar { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,var(--cyan),var(--green)); display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:800; color:#000; margin:0 auto 12px; box-shadow:0 0 30px rgba(0,212,255,0.3); }
+.profile-name { font-size:22px; font-weight:700; color:#FFF; margin-bottom:4px; }
+.profile-role { font-size:13px; color:var(--cyan); letter-spacing:1px; }
+.profile-stats { display:flex; gap:0; border:1px solid var(--border); border-radius:16px; overflow:hidden; margin:20px 16px 0; }
+.ps-item { flex:1; padding:16px 8px; text-align:center; border-right:1px solid var(--border); background:var(--surface); }
+.ps-item:last-child { border-right:none; }
+.ps-num { font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; color:#FFF; }
+.ps-lbl { font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+.menu-section { padding:20px 16px 0; }
+.menu-item {
+  display:flex; align-items:center; gap:14px; padding:16px 0;
+  border-bottom:1px solid rgba(255,255,255,0.05); cursor:pointer;
+}
+.menu-item:last-child { border-bottom:none; }
+.menu-icon { width:40px; height:40px; border-radius:12px; background:rgba(0,212,255,0.1); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.menu-text { flex:1; }
+.menu-label { font-size:15px; font-weight:600; color:#FFF; }
+.menu-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+.menu-arrow { color:var(--muted); font-size:16px; }
+.nft-badge { background:linear-gradient(135deg,rgba(124,58,237,0.25),rgba(0,212,255,0.15)); border:1px solid rgba(124,58,237,0.35); border-radius:12px; padding:16px; margin:16px; display:flex; align-items:center; gap:14px; }
+.nft-icon { font-size:36px; }
+.nft-title { font-size:14px; font-weight:700; color:#FFF; }
+.nft-sub { font-size:12px; color:rgba(167,139,250,0.8); margin-top:2px; }
+
+/* ── MODALS ────────────────────────────────────────────────────────────── */
+.modal-overlay { position:fixed; inset:0; z-index:500; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); display:none; align-items:flex-end; }
+.modal-overlay.open { display:flex; animation:fadeIn 0.18s ease; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.modal-sheet {
+  width:100%; background:var(--bg2); border-radius:24px 24px 0 0;
+  border-top:1px solid var(--border); padding:20px 20px calc(var(--tab-h) + var(--safe-bottom) + 20px);
+  animation:slideUp 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  max-height:90vh; overflow-y:auto;
+}
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal-handle { width:36px; height:4px; background:rgba(255,255,255,0.2); border-radius:2px; margin:0 auto 20px; }
+.modal-title { font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; color:#FFF; margin-bottom:16px; }
+
+/* ── TOAST ─────────────────────────────────────────────────────────────── */
+.toast {
+  position:fixed; bottom:calc(var(--tab-h) + var(--safe-bottom) + 16px); left:50%;
+  transform:translateX(-50%) translateY(20px); z-index:600;
+  background:rgba(0,245,160,0.15); border:1px solid rgba(0,245,160,0.35);
+  color:var(--green); font-size:14px; font-weight:700; padding:12px 24px;
+  border-radius:30px; white-space:nowrap; opacity:0; pointer-events:none;
+  transition:all 0.3s; backdrop-filter:blur(12px);
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="app-nav">
+  <div class="nav-brand">AskFor<span>AHuman</span></div>
+  <div class="nav-right">
+    <span class="nav-pill">BETA</span>
+    <div class="nav-avatar" onclick="switchPage('profile')">J</div>
+  </div>
+</nav>
+
+<!-- APP BODY -->
+<div class="app-body">
+
+  <!-- ── HOME / BROWSE ──────────────────────────────────────────────────── -->
+  <div id="page-home" class="page active">
+    <div class="home-hero">
+      <div class="home-hero-grid"></div>
+      <div class="home-char-wrap">
+        <iframe src="logo-animated.html" scrolling="no" allowtransparency="true" title="AskForAHuman"></iframe>
+      </div>
+      <div class="home-tagline">Hire <span>Humans</span><br>for What AI Can't</div>
+      <div class="home-sub">Real people. Real tasks. Crypto payments.</div>
+      <div class="home-ctas">
+        <a href="#" class="btn-app primary" onclick="switchPage('post');return false;">Post a Task →</a>
+        <a href="#" class="btn-app outline" onclick="document.getElementById('tasks-section').scrollIntoView({behavior:'smooth'});return false;">Browse →</a>
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-item"><div class="stat-num">28K<span>+</span></div><div class="stat-lbl">Humans</div></div>
+      <div class="stat-item"><div class="stat-num">10<span>%</span></div><div class="stat-lbl">Fee only</div></div>
+      <div class="stat-item"><div class="stat-num">&lt;2<span>h</span></div><div class="stat-lbl">Response</div></div>
+    </div>
+
+    <!-- Category filter pills -->
+    <div class="cat-pills" id="cat-pills">
+      <div class="cat-pill active" data-cat="all"><span class="cat-pill-icon">✦</span>All Tasks</div>
+      <div class="cat-pill" data-cat="crypto"><span class="cat-pill-icon">₿</span>Crypto</div>
+      <div class="cat-pill" data-cat="dev"><span class="cat-pill-icon">💻</span>Tech</div>
+      <div class="cat-pill" data-cat="verify"><span class="cat-pill-icon">✅</span>Verify</div>
+      <div class="cat-pill" data-cat="research"><span class="cat-pill-icon">🔍</span>Research</div>
+      <div class="cat-pill" data-cat="sales"><span class="cat-pill-icon">📞</span>Sales</div>
+      <div class="cat-pill" data-cat="errand"><span class="cat-pill-icon">🚗</span>IRL</div>
+    </div>
+
+    <!-- Live task feed -->
+    <div class="tasks-list" id="tasks-section">
+      <!-- injected by JS -->
+    </div>
+  </div>
+
+  <!-- ── POST TASK ────────────────────────────────────────────────────────── -->
+  <div id="page-post" class="page">
+    <div class="post-form">
+      <div>
+        <div class="section-title" style="margin-bottom:4px;">Post a Task</div>
+        <div style="font-size:14px;color:var(--muted)">Humans will apply within minutes.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Task Title</label>
+        <input class="form-input" type="text" placeholder="e.g. KYC verification call, 15 min" id="task-title">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="task-cat">
+          <option value="">Select a category</option>
+          <option value="crypto">₿ Crypto & Web3</option>
+          <option value="dev">💻 Tech & Dev</option>
+          <option value="verify">✅ Verification</option>
+          <option value="research">🔍 Research</option>
+          <option value="sales">📞 Sales & Calls</option>
+          <option value="errand">🚗 Errands & IRL</option>
+          <option value="legal">📋 Legal & Notary</option>
+          <option value="media">📸 Photo & Video</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" placeholder="Describe exactly what you need. The more detail, the better match you'll get." id="task-desc"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Budget & Deadline</label>
+        <div class="budget-row">
+          <input class="form-input" type="number" placeholder="$ Amount" id="task-budget" min="5">
+          <select class="form-select" id="task-deadline">
+            <option value="2">Within 2 hours</option>
+            <option value="6">Within 6 hours</option>
+            <option value="24" selected>Within 24 hours</option>
+            <option value="48">Within 48 hours</option>
+            <option value="168">Within 1 week</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Payment Method</label>
+        <div class="payment-options" id="pay-opts">
+          <div class="pay-opt active" data-pay="usdc"><div class="pay-opt-icon">$</div><div class="pay-opt-label">USDC</div></div>
+          <div class="pay-opt" data-pay="eth"><div class="pay-opt-icon">Ξ</div><div class="pay-opt-label">ETH</div></div>
+          <div class="pay-opt" data-pay="btc"><div class="pay-opt-icon">₿</div><div class="pay-opt-label">Bitcoin</div></div>
+          <div class="pay-opt" data-pay="card"><div class="pay-opt-icon">💳</div><div class="pay-opt-label">Card</div></div>
+        </div>
+      </div>
+
+      <div style="background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.15);border-radius:12px;padding:14px;font-size:13px;color:var(--muted);line-height:1.5;">
+        💡 <strong style="color:var(--cyan)">Smart Escrow:</strong> Your funds are held in a smart contract and released only when you approve the delivery. 10% platform fee on completion.
+      </div>
+
+      <button class="btn-submit" onclick="submitTask()">Post Task & Fund Escrow →</button>
+    </div>
+  </div>
+
+  <!-- ── MY TASKS ────────────────────────────────────────────────────────── -->
+  <div id="page-tasks" class="page">
+    <div class="my-tasks-header">
+      <div class="section-title">My Tasks</div>
+      <div style="font-size:14px;color:var(--muted);margin-top:4px;">Tasks you posted or applied to</div>
+    </div>
+
+    <div style="display:flex;gap:8px;padding:0 16px 16px;overflow-x:auto;scrollbar-width:none;">
+      <div class="cat-pill active" onclick="filterMyTasks('all',this)">All</div>
+      <div class="cat-pill" onclick="filterMyTasks('active',this)">Active</div>
+      <div class="cat-pill" onclick="filterMyTasks('pending',this)">Pending</div>
+      <div class="cat-pill" onclick="filterMyTasks('done',this)">Completed</div>
+    </div>
+
+    <div id="my-tasks-list">
+      <div class="my-task-item">
+        <div class="mti-top">
+          <div class="mti-title">KYC verification call</div>
+          <span class="status-badge active">● Active</span>
+        </div>
+        <div class="mti-meta"><span>📍 Remote</span><span>💰 $30 USDC</span><span>⏱ Due in 3h</span></div>
+        <div class="mti-progress">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px;"><span>Worker assigned</span><span>75%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:75%"></div></div>
+        </div>
+      </div>
+
+      <div class="my-task-item">
+        <div class="mti-top">
+          <div class="mti-title">Cold call 10 SaaS prospects</div>
+          <span class="status-badge pending">⏳ Matching</span>
+        </div>
+        <div class="mti-meta"><span>🌐 Remote</span><span>💰 $80 ETH</span><span>⏱ Due in 12h</span></div>
+        <div class="mti-progress">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px;"><span>Finding workers</span><span>20%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:20%"></div></div>
+        </div>
+      </div>
+
+      <div class="my-task-item" style="opacity:0.65;">
+        <div class="mti-top">
+          <div class="mti-title">Ledger hardware wallet setup</div>
+          <span class="status-badge done">✓ Done</span>
+        </div>
+        <div class="mti-meta"><span>📍 Paris, FR</span><span>💰 $45 USDC</span><span>✓ Paid out</span></div>
+      </div>
+    </div>
+
+    <div style="padding:20px 16px 8px;">
+      <button class="btn-submit" onclick="switchPage('post')">+ Post New Task</button>
+    </div>
+  </div>
+
+  <!-- ── PROFILE ───────────────────────────────────────────────────────────── -->
+  <div id="page-profile" class="page">
+    <div class="profile-header">
+      <div class="profile-avatar">J</div>
+      <div class="profile-name">Jules</div>
+      <div class="profile-role">TASK POSTER · MEMBER SINCE 2026</div>
+    </div>
+
+    <div class="profile-stats">
+      <div class="ps-item"><div class="ps-num">12</div><div class="ps-lbl">Tasks posted</div></div>
+      <div class="ps-item"><div class="ps-num">$840</div><div class="ps-lbl">Total spent</div></div>
+      <div class="ps-item"><div class="ps-num">4.9★</div><div class="ps-lbl">Rating</div></div>
+    </div>
+
+    <div class="nft-badge" style="margin-top:20px;">
+      <div class="nft-icon">🏅</div>
+      <div>
+        <div class="nft-title">Verified Poster Badge</div>
+        <div class="nft-sub">Soulbound NFT · ERC-5192 · 12 tasks attested on-chain</div>
+      </div>
+    </div>
+
+    <div class="menu-section">
+      <div class="menu-item" onclick="showToast('Wallet coming soon')">
+        <div class="menu-icon">💳</div>
+        <div class="menu-text">
+          <div class="menu-label">Wallet & Payments</div>
+          <div class="menu-sub">USDC, ETH, BTC, Card</div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('Notifications settings')">
+        <div class="menu-icon">🔔</div>
+        <div class="menu-text">
+          <div class="menu-label">Notifications</div>
+          <div class="menu-sub">Task updates, payments</div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('API key copied!')">
+        <div class="menu-icon">🔑</div>
+        <div class="menu-text">
+          <div class="menu-label">API Keys</div>
+          <div class="menu-sub">For AI agent integration</div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('Support chat')">
+        <div class="menu-icon">💬</div>
+        <div class="menu-text">
+          <div class="menu-label">Help & Support</div>
+          <div class="menu-sub">24h response · disputes</div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="window.open('index.html','_self')">
+        <div class="menu-icon">🌐</div>
+        <div class="menu-text">
+          <div class="menu-label">Full Website</div>
+          <div class="menu-sub">askforahuman.com</div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:24px 16px;font-size:12px;color:var(--muted);">
+      AskForAHuman v0.1.0 · Built by <a href="#" style="color:var(--cyan);text-decoration:none;">NovaCrypto</a>
+    </div>
+  </div>
+
+</div><!-- end app-body -->
+
+<!-- BOTTOM TAB BAR -->
+<div class="tab-bar">
+  <div class="tab active" id="tab-home" onclick="switchPage('home')">
+    <div class="tab-icon">🔍</div>
+    <div class="tab-label">Browse</div>
+  </div>
+  <div class="tab has-notif" id="tab-post" onclick="switchPage('post')">
+    <div class="tab-dot"></div>
+    <div class="tab-icon">＋</div>
+    <div class="tab-label">Post Task</div>
+  </div>
+  <div class="tab" id="tab-tasks" onclick="switchPage('tasks')">
+    <div class="tab-icon">📋</div>
+    <div class="tab-label">My Tasks</div>
+  </div>
+  <div class="tab" id="tab-profile" onclick="switchPage('profile')">
+    <div class="tab-icon">👤</div>
+    <div class="tab-label">Profile</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PAGE SWITCHING ─────────────────────────────────────────────────────────
+const pages = ['home','post','tasks','profile'];
+function switchPage(name){
+  pages.forEach(p=>{
+    document.getElementById('page-'+p).classList.toggle('active', p===name);
+    document.getElementById('tab-'+p)?.classList.toggle('active', p===name);
+  });
+  document.querySelector('.app-body').scrollTop=0;
+}
+
+// ── TASK DATA ──────────────────────────────────────────────────────────────
+const TASKS=[
+  {cat:'crypto',catLabel:'Crypto & Web3',price:'$45',unit:'fixed',title:'Set up Ledger Nano X + transfer 0.1 ETH',desc:'Physically set up a Ledger Nano X, generate seed phrase, confirm test transfer. Location: Paris 8e.',loc:'📍 Paris, FR',time:'⏱ 2h deadline'},
+  {cat:'verify',catLabel:'Verification',price:'$30',unit:'fixed',title:'KYC verification call — ID + liveness check',desc:'15-min video call to verify identity for fintech onboarding. Requires government-issued ID. Fully remote.',loc:'🌐 Remote',time:'⏱ Today'},
+  {cat:'dev',catLabel:'Tech & Dev',price:'$120',unit:'/hr',title:'On-site server rack installation, London DC',desc:'Install 4U rack-mount servers, cable management, IPMI config. Must have data center experience.',loc:'📍 London, UK',time:'⏱ 6h est.'},
+  {cat:'research',catLabel:'Research',price:'$75',unit:'fixed',title:'Visit 5 restaurants and review AI ordering UX',desc:'Evaluate in-person AI ordering kiosks. Complete structured feedback form with photos.',loc:'📍 NYC, US',time:'₿ crypto OK'},
+  {cat:'sales',catLabel:'Sales & Calls',price:'$8',unit:'/call',title:'Cold outreach: 25 calls to SaaS founders',desc:'Script provided. Qualify prospects using BANT. Log results in Airtable. Min 3hr availability.',loc:'🌐 Remote',time:'⏱ 48h window'},
+  {cat:'crypto',catLabel:'Crypto & Web3',price:'$200',unit:'fixed',title:'Attend crypto conference Berlin — interviews',desc:'Token2049 side event. Network and capture founder interviews on video. Expenses covered.',loc:'📍 Berlin, DE',time:'₿ USDC payout'},
+];
+
+let activeCat='all';
+
+function renderTasks(cat='all'){
+  const list=document.getElementById('tasks-section');
+  const filtered=cat==='all'?TASKS:TASKS.filter(t=>t.cat===cat);
+  list.innerHTML=filtered.map(t=>`
+    <div class="task-card" onclick="showToast('Opening task details…')">
+      <div class="tc-top">
+        <span class="tc-cat">${t.catLabel}</span>
+        <span class="tc-price">${t.price} <span class="unit">${t.unit}</span></span>
+      </div>
+      <div class="tc-title">${t.title}</div>
+      <div class="tc-desc">${t.desc}</div>
+      <div class="tc-bottom">
+        <div class="tc-meta"><span>${t.loc}</span><span>${t.time}</span></div>
+        <button class="tc-apply" onclick="event.stopPropagation();showToast('Application sent!')">Apply</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Category pill filter
+document.getElementById('cat-pills').addEventListener('click',e=>{
+  const pill=e.target.closest('.cat-pill');
+  if(!pill) return;
+  document.querySelectorAll('.cat-pill').forEach(p=>p.classList.remove('active'));
+  pill.classList.add('active');
+  activeCat=pill.dataset.cat;
+  renderTasks(activeCat);
+});
+
+renderTasks();
+
+// My tasks filter
+function filterMyTasks(status, el){
+  el.closest('div').querySelectorAll('.cat-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  // In a real app: filter tasks by status
+}
+
+// Payment option toggle
+document.getElementById('pay-opts').addEventListener('click',e=>{
+  const opt=e.target.closest('.pay-opt');
+  if(!opt) return;
+  document.querySelectorAll('.pay-opt').forEach(o=>o.classList.remove('active'));
+  opt.classList.add('active');
+});
+
+// Submit task
+function submitTask(){
+  const title=document.getElementById('task-title').value.trim();
+  const cat=document.getElementById('task-cat').value;
+  const desc=document.getElementById('task-desc').value.trim();
+  const budget=document.getElementById('task-budget').value;
+  if(!title||!cat||!desc||!budget){
+    showToast('⚠ Please fill all fields');
+    return;
+  }
+  showToast('✓ Task posted! Finding humans…');
+  setTimeout(()=>switchPage('tasks'),1400);
+}
+
+// Toast
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+</script>
+</body>
+</html>
